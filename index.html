@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Metas — Assessor Santander</title>
+  <style>
+    :root {
+      --red: #ec0000;
+      --red-dark: #b00000;
+      --red-light: #ff4d4d;
+      --white: #ffffff;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-600: #4b5563;
+      --gray-800: #1f2937;
+      --green: #16a34a;
+      --green-light: #dcfce7;
+      --yellow: #ca8a04;
+      --yellow-light: #fef9c3;
+      --orange: #ea580c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-800);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--red);
+      color: white;
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px;
+      background: white;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: var(--red); font-size: 14px; letter-spacing: -1px;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    header p  { font-size: .75rem; opacity: .85; }
+    #month-label { font-size: .85rem; opacity: .9; }
+
+    /* ── Main layout ── */
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+    /* ── Summary bar ── */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .summary-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      border-left: 4px solid var(--red);
+    }
+    .summary-card .label { font-size: .72rem; color: var(--gray-600); text-transform: uppercase; letter-spacing: .5px; }
+    .summary-card .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+    .summary-card .sub   { font-size: .75rem; color: var(--gray-400); margin-top: 2px; }
+
+    /* ── Thermometer grid ── */
+    .thermo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .thermo-card {
+      background: white;
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .thermo-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--category-color);
+    }
+
+    .thermo-card .category-name {
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--gray-600);
+      margin-bottom: 4px;
+    }
+    .thermo-card .current-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--gray-800);
+      line-height: 1;
+    }
+    .thermo-card .goal-val {
+      font-size: .8rem;
+      color: var(--gray-400);
+      margin-bottom: 1rem;
+    }
+
+    /* Thermometer bar */
+    .thermo-bar-wrap {
+      background: var(--gray-100);
+      border-radius: 999px;
+      height: 20px;
+      overflow: visible;
+      position: relative;
+      margin-bottom: .6rem;
+    }
+    .thermo-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--category-color);
+      transition: width .6s cubic-bezier(.4,0,.2,1);
+      position: relative;
+      max-width: 100%;
+    }
+    .thermo-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 50%;
+      transform: translate(50%, -50%);
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--category-color);
+      border: 3px solid white;
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+
+    /* Projection line */
+    .projection-line {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--gray-400);
+      opacity: .5;
+    }
+    .projection-label {
+      position: absolute;
+      top: -18px;
+      font-size: .6rem;
+      color: var(--gray-600);
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .thermo-pct {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--category-color);
+    }
+    .thermo-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: .72rem;
+      color: var(--gray-400);
+      margin-top: .4rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: .68rem;
+      font-weight: 600;
+      margin-top: .5rem;
+    }
+    .badge-green  { background: var(--green-light);  color: var(--green); }
+    .badge-yellow { background: var(--yellow-light); color: var(--yellow); }
+    .badge-red    { background: #fee2e2; color: var(--red-dark); }
+
+    /* ── Input Panel ── */
+    .input-section {
+      background: white;
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      margin-bottom: 1.5rem;
+    }
+    .input-section h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 600px) { .input-grid { grid-template-columns: 1fr; } }
+
+    .input-group label {
+      display: block;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .input-group input {
+      width: 100%;
+      padding: .55rem .75rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-group input:focus { border-color: var(--red); }
+
+    .input-row {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .input-date-group { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; }
+    .input-date-group label { font-size: .75rem; font-weight: 600; color: var(--gray-600); display: block; margin-bottom: 4px; }
+    .input-date-group input[type=date] {
+      padding: .55rem .75rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .9rem;
+      outline: none;
+    }
+    .input-date-group input[type=date]:focus { border-color: var(--red); }
+
+    .btn-primary {
+      background: var(--red);
+      color: white;
+      border: none;
+      padding: .6rem 1.4rem;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-primary:hover { background: var(--red-dark); }
+
+    .btn-secondary {
+      background: white;
+      color: var(--red);
+      border: 1.5px solid var(--red);
+      padding: .55rem 1.2rem;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-secondary:hover { background: #fff0f0; }
+
+    /* ── History table ── */
+    .history-section {
+      background: white;
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      margin-bottom: 1.5rem;
+    }
+    .history-section h2 { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+    thead th {
+      text-align: left;
+      padding: .5rem .75rem;
+      background: var(--gray-50);
+      color: var(--gray-600);
+      font-weight: 600;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    tbody tr { border-bottom: 1px solid var(--gray-100); }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody td { padding: .55rem .75rem; }
+
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--gray-400);
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .del-btn:hover { background: #fee2e2; color: var(--red); }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem; right: 1.5rem;
+      background: var(--gray-800);
+      color: white;
+      padding: .75rem 1.2rem;
+      border-radius: 10px;
+      font-size: .85rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,.25);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      z-index: 999;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .thermo-grid { grid-template-columns: 1fr 1fr; }
+      .summary-bar { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .thermo-grid { grid-template-columns: 1fr; }
+      .summary-bar { grid-template-columns: 1fr 1fr; }
+    }
+
+    .overgoal { color: var(--green) !important; }
+
+    /* Daily pace indicator */
+    .pace-info {
+      font-size: .7rem;
+      color: var(--gray-600);
+      margin-top: .3rem;
+    }
+    .pace-info span { font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">S</div>
+    <div>
+      <h1>Dashboard de Metas</h1>
+      <p>Assessor de Investimentos</p>
+    </div>
+  </div>
+  <div id="month-label"></div>
+</header>
+
+<main>
+  <!-- Summary Bar -->
+  <div class="summary-bar">
+    <div class="summary-card">
+      <div class="label">Dias úteis restantes</div>
+      <div class="value" id="days-left">—</div>
+      <div class="sub" id="days-info">—</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">% Geral do mês</div>
+      <div class="value" id="overall-pct">—</div>
+      <div class="sub">Todas as metas combinadas</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Meta total</div>
+      <div class="value">R$ 3,6 M</div>
+      <div class="sub">Captação + COE + Prev + CP</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Captado total</div>
+      <div class="value" id="total-raised">—</div>
+      <div class="sub">Acumulado no mês</div>
+    </div>
+  </div>
+
+  <!-- Thermometers -->
+  <div class="thermo-grid" id="thermo-grid"></div>
+
+  <!-- Input Panel -->
+  <div class="input-section">
+    <h2>📥 Lançar operação</h2>
+    <div class="input-date-group" style="margin-bottom:1rem;">
+      <div>
+        <label>Data</label>
+        <input type="date" id="op-date" />
+      </div>
+    </div>
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Captação (R$)</label>
+        <input type="number" id="inp-captacao" placeholder="0,00" min="0" step="0.01" />
+      </div>
+      <div class="input-group">
+        <label>COE (R$)</label>
+        <input type="number" id="inp-coe" placeholder="0,00" min="0" step="0.01" />
+      </div>
+      <div class="input-group">
+        <label>Previdência (R$)</label>
+        <input type="number" id="inp-previdencia" placeholder="0,00" min="0" step="0.01" />
+      </div>
+      <div class="input-group">
+        <label>Crédito Privado (R$)</label>
+        <input type="number" id="inp-credito" placeholder="0,00" min="0" step="0.01" />
+      </div>
+    </div>
+    <div class="input-row">
+      <button class="btn-primary" onclick="addEntry()">Adicionar</button>
+      <button class="btn-secondary" onclick="clearMonth()">Limpar mês</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section">
+    <h2>📋 Histórico de lançamentos</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Captação</th>
+            <th>COE</th>
+            <th>Previdência</th>
+            <th>Crédito Privado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+      <p id="empty-msg" style="text-align:center;color:var(--gray-400);padding:1.5rem;font-size:.85rem;">
+        Nenhum lançamento ainda. Use o formulário acima para começar.
+      </p>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const GOALS = {
+  captacao:    { label: 'Captação',       goal: 2_000_000, color: '#ec0000' },
+  coe:         { label: 'COE',            goal:   500_000, color: '#7c3aed' },
+  previdencia: { label: 'Previdência',    goal:   800_000, color: '#0284c7' },
+  credito:     { label: 'Crédito Privado',goal:   300_000, color: '#16a34a' },
+};
+const KEYS = Object.keys(GOALS);
+const TOTAL_GOAL = KEYS.reduce((s,k) => s + GOALS[k].goal, 0);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const fmt = v =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v);
+
+const fmtShort = v => {
+  if (v >= 1_000_000) return `R$ ${(v/1_000_000).toFixed(2).replace('.',',')} M`;
+  if (v >= 1_000)     return `R$ ${(v/1_000).toFixed(0)}K`;
+  return fmt(v);
+};
+
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function storageKey() {
+  const d = new Date();
+  return `santander_${d.getFullYear()}_${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+function loadEntries() {
+  return JSON.parse(localStorage.getItem(storageKey()) || '[]');
+}
+
+function saveEntries(entries) {
+  localStorage.setItem(storageKey(), JSON.stringify(entries));
+}
+
+// Count business days (Mon–Fri) remaining in the current month (including today)
+function businessDaysInfo() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  const lastDay = new Date(year, month + 1, 0).getDate();
+
+  let worked = 0, remaining = 0, total = 0;
+  for (let d = 1; d <= lastDay; d++) {
+    const day = new Date(year, month, d).getDay();
+    if (day >= 1 && day <= 5) { // Mon–Fri
+      total++;
+      if (d < today) worked++;
+      else remaining++;
+    }
+  }
+  return { worked, remaining, total };
+}
+
+function monthName() {
+  return new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+}
+
+// ── Totals ───────────────────────────────────────────────────────────────────
+function calcTotals(entries) {
+  const totals = {};
+  KEYS.forEach(k => totals[k] = 0);
+  entries.forEach(e => KEYS.forEach(k => totals[k] += Number(e[k] || 0)));
+  return totals;
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  const entries = loadEntries();
+  const totals  = calcTotals(entries);
+  const { worked, remaining, total } = businessDaysInfo();
+  const totalRaised = KEYS.reduce((s,k) => s + totals[k], 0);
+
+  // Header month
+  document.getElementById('month-label').textContent = monthName().charAt(0).toUpperCase() + monthName().slice(1);
+
+  // Summary bar
+  document.getElementById('days-left').textContent = remaining;
+  document.getElementById('days-info').textContent  = `${worked} trabalhados de ${total} úteis`;
+  const overallPct = Math.round(totalRaised / TOTAL_GOAL * 100);
+  document.getElementById('overall-pct').textContent = overallPct + '%';
+  document.getElementById('total-raised').textContent = fmtShort(totalRaised);
+
+  // Thermometers
+  const grid = document.getElementById('thermo-grid');
+  grid.innerHTML = '';
+
+  KEYS.forEach(k => {
+    const cat     = GOALS[k];
+    const current = totals[k];
+    const pct     = Math.min(current / cat.goal * 100, 100);
+    const rawPct  = current / cat.goal * 100;
+
+    // Projection: pace per worked day → projected total at month end
+    const dailyRate = worked > 0 ? current / worked : 0;
+    const projected = current + dailyRate * (remaining - 1); // -1: today already counted in worked when entries exist
+    const projPct   = Math.min(projected / cat.goal * 100, 100);
+
+    // Badge
+    let badgeClass, badgeText;
+    if (rawPct >= 100)      { badgeClass = 'badge-green';  badgeText = '✓ Meta atingida!'; }
+    else if (rawPct >= 70)  { badgeClass = 'badge-yellow'; badgeText = '⚡ No caminho'; }
+    else                    { badgeClass = 'badge-red';    badgeText = '⚠ Atenção'; }
+
+    // Needed per remaining day
+    const needed = remaining > 0 ? (cat.goal - current) / remaining : 0;
+
+    const card = document.createElement('div');
+    card.className = 'thermo-card';
+    card.style.setProperty('--category-color', cat.color);
+
+    card.innerHTML = `
+      <div class="category-name">${cat.label}</div>
+      <div class="current-val ${rawPct >= 100 ? 'overgoal' : ''}">${fmtShort(current)}</div>
+      <div class="goal-val">Meta: ${fmtShort(cat.goal)}</div>
+
+      <div class="thermo-bar-wrap">
+        <div class="thermo-bar-fill" style="width:${pct}%; --category-color:${cat.color}"></div>
+        ${projPct > pct && projPct < 100 ? `
+        <div class="projection-line" style="left:${projPct}%">
+          <div class="projection-label">proj. ${Math.round(projPct)}%</div>
+        </div>` : ''}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;">
+        <span class="thermo-pct" style="color:${cat.color}">${rawPct.toFixed(1)}%</span>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>
+
+      <div class="thermo-meta">
+        <span>Faltam ${fmtShort(Math.max(cat.goal - current, 0))}</span>
+        <span>Projeção: ${Math.round(projPct)}%</span>
+      </div>
+
+      ${needed > 0 && rawPct < 100 ? `
+      <div class="pace-info">
+        Ritmo necessário: <span>${fmtShort(needed)}/dia</span>
+        ${dailyRate > 0 ? ` &nbsp;|&nbsp; Ritmo atual: <span>${fmtShort(dailyRate)}/dia</span>` : ''}
+      </div>` : ''}
+    `;
+    grid.appendChild(card);
+  });
+
+  // History
+  const tbody = document.getElementById('history-body');
+  const empty = document.getElementById('empty-msg');
+  tbody.innerHTML = '';
+
+  const sorted = [...entries].sort((a,b) => b.date.localeCompare(a.date));
+
+  if (sorted.length === 0) {
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    sorted.forEach((e, idx) => {
+      const realIdx = entries.indexOf(e);
+      const tr = document.createElement('tr');
+      const dateFormatted = new Date(e.date + 'T00:00:00').toLocaleDateString('pt-BR');
+      tr.innerHTML = `
+        <td>${dateFormatted}</td>
+        <td>${e.captacao    > 0 ? fmt(e.captacao)    : '—'}</td>
+        <td>${e.coe         > 0 ? fmt(e.coe)         : '—'}</td>
+        <td>${e.previdencia > 0 ? fmt(e.previdencia) : '—'}</td>
+        <td>${e.credito     > 0 ? fmt(e.credito)     : '—'}</td>
+        <td><button class="del-btn" onclick="deleteEntry(${realIdx})" title="Remover">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function addEntry() {
+  const date        = document.getElementById('op-date').value;
+  const captacao    = parseFloat(document.getElementById('inp-captacao').value)    || 0;
+  const coe         = parseFloat(document.getElementById('inp-coe').value)         || 0;
+  const previdencia = parseFloat(document.getElementById('inp-previdencia').value) || 0;
+  const credito     = parseFloat(document.getElementById('inp-credito').value)     || 0;
+
+  if (!date) { showToast('Selecione a data.'); return; }
+  if (captacao + coe + previdencia + credito === 0) { showToast('Informe ao menos um valor.'); return; }
+
+  const entries = loadEntries();
+  entries.push({ date, captacao, coe, previdencia, credito });
+  saveEntries(entries);
+
+  // Clear inputs
+  ['inp-captacao','inp-coe','inp-previdencia','inp-credito'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  showToast('Lançamento adicionado!');
+  render();
+}
+
+function deleteEntry(idx) {
+  if (!confirm('Remover este lançamento?')) return;
+  const entries = loadEntries();
+  entries.splice(idx, 1);
+  saveEntries(entries);
+  render();
+}
+
+function clearMonth() {
+  if (!confirm('Apagar todos os lançamentos do mês?')) return;
+  localStorage.removeItem(storageKey());
+  render();
+  showToast('Mês limpo.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('op-date').value = todayStr();
+render();
+</script>
+</body>
+</html>
